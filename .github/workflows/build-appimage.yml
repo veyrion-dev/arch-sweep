@@ -1,0 +1,48 @@
+name: Build AppImage
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the AppImage to
+        required: true
+        default: v0.1.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf file
+
+      - name: Build AppImage
+        run: |
+          npm install
+          npm run tauri build -- --bundles appimage
+
+      - name: Attach AppImage to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          APPIMAGE=$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' | head -n 1)
+          test -n "$APPIMAGE"
+          cp "$APPIMAGE" arch-sweep-0.1.0-x86_64.AppImage
+          gh release download "$TAG" --pattern 'arch-sweep-0.1.0-linux-x86_64.tar.gz' --dir . --clobber
+          sha256sum arch-sweep-0.1.0-x86_64.AppImage arch-sweep-0.1.0-linux-x86_64.tar.gz > SHA256SUMS.txt
+          gh release upload "$TAG" arch-sweep-0.1.0-x86_64.AppImage SHA256SUMS.txt --clobber
