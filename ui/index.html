@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arch Sweep — منظّف آرش</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <img src="icon.png" alt="" class="brand-icon">
+      <div>
+        <div class="brand-name">Arch Sweep</div>
+        <div class="brand-sub" data-i18n="brand_sub">منظّف آرش</div>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>
+        <span data-i18n="nav_dashboard">لوحة القيادة</span>
+      </button>
+      <button class="nav-item" data-page="clean">
+        <svg viewBox="0 0 24 24"><path d="M19.5 3.5l1 1L12 13l-1-1zM10.6 12.4l2 2-1.2 4.4 1.8-1.2.4 2.8 2-2.4.8 2.4 1.6-3.2-4.4-4.4zM4 20h16v2H4z"/></svg>
+        <span data-i18n="nav_clean">التنظيف</span>
+        <span class="nav-badge" id="badge-clean"></span>
+      </button>
+      <button class="nav-item" data-page="programs">
+        <svg viewBox="0 0 24 24"><path d="M4 5a1 1 0 011-1h14a1 1 0 011 1v3H4zM4 10h16v9a1 1 0 01-1 1H5a1 1 0 01-1-1zM8 14h8v2H8z"/></svg>
+        <span data-i18n="nav_programs">البرامج</span>
+        <span class="nav-badge warn" id="badge-unused"></span>
+      </button>
+      <button class="nav-item" data-page="files">
+        <svg viewBox="0 0 24 24"><path d="M3 5a2 2 0 012-2h4l2 2h8a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        <span data-i18n="nav_files">ملفات كبيرة ومكررة</span>
+      </button>
+      <button class="nav-item" data-page="about">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm1 9h-2v6h2zm0-4h-2v2h2z"/></svg>
+        <span data-i18n="nav_about">حول والإعدادات</span>
+      </button>
+    </nav>
+    <div class="sidebar-foot">
+      <button id="lang-toggle" class="ghost-btn">English</button>
+      <div class="version">v0.1.0</div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="arch-warning" class="banner hidden"></div>
+
+    <!-- Dashboard -->
+    <section class="page active" id="page-dashboard">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="dash_title">لوحة القيادة</h1>
+          <p class="muted" id="dash-subtitle"></p>
+        </div>
+        <button class="primary-btn" id="dash-rescan" data-i18n="rescan">إعادة الفحص</button>
+      </header>
+      <div id="dash-loading" class="loading"><div class="spinner"></div><span data-i18n="scanning">جارٍ فحص الجهاز…</span></div>
+      <div id="dash-content" class="hidden">
+        <div class="dash-grid">
+          <div class="card disk-card">
+            <div class="donut-wrap">
+              <svg id="disk-donut" viewBox="0 0 160 160"></svg>
+              <div class="donut-center">
+                <div class="donut-pct" id="disk-pct">—</div>
+                <div class="donut-label" data-i18n="disk_used_label">من القرص مستخدم</div>
+              </div>
+            </div>
+            <div class="disk-stats">
+              <div><span class="dot accent"></span><span data-i18n="used">المستخدم</span><b id="disk-used">—</b></div>
+              <div><span class="dot free"></span><span data-i18n="free">الحر</span><b id="disk-free">—</b></div>
+              <div><span class="dot total"></span><span data-i18n="total">الإجمالي</span><b id="disk-total">—</b></div>
+            </div>
+          </div>
+          <div class="stat-cards">
+            <div class="card stat">
+              <div class="stat-label" data-i18n="cleanable">قابل للتنظيف الآن</div>
+              <div class="stat-value accent" id="stat-cleanable">—</div>
+              <button class="link-btn" data-goto="clean" data-i18n="review_clean">مراجعة التنظيف ←</button>
+            </div>
+            <div class="card stat">
+              <div class="stat-label" data-i18n="programs_count">برنامج مثبت صراحة</div>
+              <div class="stat-value" id="stat-programs">—</div>
+              <div class="stat-note" id="stat-programs-size"></div>
+            </div>
+            <div class="card stat">
+              <div class="stat-label" data-i18n="likely_unused">يبدو غير مستخدم</div>
+              <div class="stat-value warn" id="stat-unused">—</div>
+              <button class="link-btn" data-goto="programs" data-i18n="review_programs">مراجعة البرامج ←</button>
+            </div>
+            <div class="card stat">
+              <div class="stat-label" data-i18n="memory">الذاكرة المتاحة</div>
+              <div class="stat-value" id="stat-mem">—</div>
+              <div class="stat-note" id="stat-mem-total"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card system-card">
+          <h2 data-i18n="system">النظام</h2>
+          <div class="kv-grid" id="system-kv"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean -->
+    <section class="page" id="page-clean">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="clean_title">التنظيف الآمن</h1>
+          <p class="muted" data-i18n="clean_sub">كل فئة تُعاين أولًا، ولا يُحذف شيء دون تأكيدك. عمليات النظام تطلب كلمة المرور من النظام نفسه.</p>
+        </div>
+        <button class="ghost-btn" id="clean-rescan" data-i18n="rescan">إعادة الفحص</button>
+      </header>
+      <div id="clean-loading" class="loading hidden"><div class="spinner"></div><span data-i18n="scanning">جارٍ فحص الجهاز…</span></div>
+      <div id="clean-list"></div>
+    </section>
+
+    <!-- Programs -->
+    <section class="page" id="page-programs">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="programs_title">البرامج المثبتة</h1>
+          <p class="muted" data-i18n="programs_sub">حزم مثبّتة صراحة عبر pacman وAUR وFlatpak.</p>
+        </div>
+        <button class="ghost-btn" id="programs-rescan" data-i18n="rescan">إعادة الفحص</button>
+      </header>
+      <div class="banner info" data-i18n="usage_disclaimer">تصنيف «غير مستخدم» تقدير مبني على إشارات مثل آخر وصول للملف التنفيذي وقائمة الملفات الحديثة وعمر التثبيت — وليس يقينًا. راجع السبب المكتوب تحت كل برنامج قبل إلغاء تثبيته.</div>
+      <div class="toolbar">
+        <input type="search" id="program-search" data-i18n-ph="search_programs" placeholder="ابحث عن برنامج…">
+        <div class="chip-group" id="program-filters">
+          <button class="chip active" data-filter="all" data-i18n="filter_all">الكل</button>
+          <button class="chip" data-filter="unused" data-i18n="filter_unused">يبدو غير مستخدم</button>
+          <button class="chip" data-filter="aur">AUR</button>
+          <button class="chip" data-filter="flatpak">Flatpak</button>
+        </div>
+        <select id="program-sort">
+          <option value="size" data-i18n="sort_size">الفرز: الحجم</option>
+          <option value="last_used" data-i18n="sort_last_used">الفرز: آخر استخدام</option>
+          <option value="name" data-i18n="sort_name">الفرز: الاسم</option>
+          <option value="install_date" data-i18n="sort_install">الفرز: تاريخ التثبيت</option>
+        </select>
+      </div>
+      <div id="programs-loading" class="loading hidden"><div class="spinner"></div><span data-i18n="scanning">جارٍ فحص الجهاز…</span></div>
+      <div id="programs-summary" class="muted small"></div>
+      <div id="programs-list"></div>
+      <div id="programs-empty" class="empty hidden" data-i18n="no_programs">لا توجد برامج مطابقة.</div>
+    </section>
+
+    <!-- Files -->
+    <section class="page" id="page-files">
+      <header class="page-head">
+        <div>
+          <h1 data-i18n="files_title">ملفات كبيرة ومكررة</h1>
+          <p class="muted" data-i18n="files_sub">فحص مجلد المنزل (دون الكاش والسلة). المكررات تُطابَق بالحجم ثم بصمة جزئية ثم بصمة كاملة. النقل إلى السلة فقط، لا حذف نهائي.</p>
+        </div>
+        <button class="primary-btn" id="files-scan" data-i18n="start_scan">ابدأ الفحص</button>
+      </header>
+      <div id="files-loading" class="loading hidden"><div class="spinner"></div><span data-i18n="scanning_files">جارٍ فحص الملفات وحساب البصمات… قد يستغرق وقتًا حسب الحجم.</span></div>
+      <div id="files-summary" class="muted small"></div>
+      <div id="files-content" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="duplicates">المجموعات المكررة</h2>
+            <button class="danger-btn" id="trash-selected" disabled data-i18n="trash_selected">نقل المحدد إلى السلة</button>
+          </div>
+          <div id="duplicates-list"></div>
+          <div id="duplicates-empty" class="empty hidden" data-i18n="no_duplicates">لا توجد ملفات مكررة أكبر من 1 ميجا.</div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="largest_files">أكبر الملفات</h2>
+          <div id="largest-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="page" id="page-about">
+      <header class="page-head"><h1 data-i18n="about_title">حول والإعدادات</h1></header>
+      <div class="card about-card">
+        <img src="icon.png" alt="" class="about-icon">
+        <h2>Arch Sweep — منظّف آرش</h2>
+        <p data-i18n="about_desc">منظّف ملفات ومدير برامج مخصص لـ Arch Linux وما بُني عليه مثل CachyOS. مكتوب بـ Rust، ويعمل محليًا بالكامل دون أي اتصال بالشبكة.</p>
+        <h3 data-i18n="safety_title">قواعد الأمان</h3>
+        <ul class="safety-list">
+          <li data-i18n="safety_1">لا حذف تلقائي أبدًا؛ كل عملية تبدأ بمعاينة وتأكيد صريح.</li>
+          <li data-i18n="safety_2">حذف ملفات المستخدم مقيد بجذور مسموحة (~/.cache والسلة) بعد التحقق من المسار الحقيقي.</li>
+          <li data-i18n="safety_3">عمليات النظام عبر pkexec، فيظهر طلب كلمة المرور من النظام نفسه.</li>
+          <li data-i18n="safety_4">إلغاء التثبيت بـ pacman -Rns دون حذف متسلسل، وحزم النظام الحرجة محمية من الإزالة.</li>
+          <li data-i18n="safety_5">الملفات المكررة تُنقل إلى سلة المهملات ولا تُحذف نهائيًا.</li>
+          <li data-i18n="safety_6">كل عملية تُسجَّل في ~/.local/share/arch-sweep/operations.log</li>
+        </ul>
+        <h3 data-i18n="settings_title">الإعدادات</h3>
+        <div class="setting-row">
+          <span data-i18n="language">اللغة</span>
+          <button class="ghost-btn" id="lang-toggle-2">English</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Confirm modal -->
+<div id="modal-backdrop" class="hidden">
+  <div id="modal" role="dialog" aria-modal="true">
+    <h2 id="modal-title"></h2>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="ghost-btn" id="modal-cancel" data-i18n="cancel">إلغاء</button>
+      <button class="danger-btn" id="modal-confirm" data-i18n="confirm">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
